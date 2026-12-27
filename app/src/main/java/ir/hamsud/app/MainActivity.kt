@@ -11,10 +11,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,6 +41,7 @@ class MainActivity : ComponentActivity() {
 fun HamSoodApp() {
     var tab by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<Offer?>(null) }
+
     val offers = listOf(
         Offer("افتتاح حساب و انجام اولین تراکنش", "خدمات مالی", "۷۰٬۰۰۰ تومان", "با ثبت‌نام از طریق لینک هم‌سود و انجام شرایط اعلام‌شده، پاداش آزمایشی دریافت می‌کنی."),
         Offer("ثبت‌نام در یک سرویس آنلاین", "خدمات دیجیتال", "۴۵٬۰۰۰ تومان", "این یک پیشنهاد نمایشی است. شرایط واقعی هر پیشنهاد قبل از شروع نمایش داده می‌شود."),
@@ -53,14 +53,30 @@ fun HamSoodApp() {
             containerColor = Pale,
             bottomBar = {
                 NavigationBar(containerColor = Color.White) {
-                    NavigationBarItem(selected = tab == 0, onClick = { tab = 0; selected = null },
-                        icon = { Icon(Icons.Default.Home, null) }, label = { Text("خانه") })
-                    NavigationBarItem(selected = tab == 1, onClick = { tab = 1; selected = null },
-                        icon = { Icon(Icons.Default.AccountBalanceWallet, null) }, label = { Text("کیف پول") })
-                    NavigationBarItem(selected = tab == 2, onClick = { tab = 2; selected = null },
-                        icon = { Icon(Icons.Default.ReceiptLong, null) }, label = { Text("سوابق") })
-                    NavigationBarItem(selected = tab == 3, onClick = { tab = 3; selected = null },
-                        icon = { Icon(Icons.Default.Person, null) }, label = { Text("حساب من") })
+                    NavigationBarItem(
+                        selected = tab == 0,
+                        onClick = { tab = 0; selected = null },
+                        icon = { Icon(Icons.Default.Home, null) },
+                        label = { Text("خانه") }
+                    )
+                    NavigationBarItem(
+                        selected = tab == 1,
+                        onClick = { tab = 1; selected = null },
+                        icon = { Text("▣", fontSize = 22.sp) },
+                        label = { Text("کیف پول") }
+                    )
+                    NavigationBarItem(
+                        selected = tab == 2,
+                        onClick = { tab = 2; selected = null },
+                        icon = { Icon(Icons.Default.Menu, null) },
+                        label = { Text("سوابق") }
+                    )
+                    NavigationBarItem(
+                        selected = tab == 3,
+                        onClick = { tab = 3; selected = null },
+                        icon = { Icon(Icons.Default.Person, null) },
+                        label = { Text("حساب من") }
+                    )
                 }
             }
         ) { padding ->
