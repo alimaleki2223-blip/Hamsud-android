@@ -7,8 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -20,212 +18,435 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
 
 private val Green = Color(0xFF167447)
-private val Pale = Color(0xFFF3F8F4)
+private val LightGreen = Color(0xFFEAF5EE)
 private val Gold = Color(0xFFE2B64B)
-private val Ink = Color(0xFF1E2A23)
-
-data class Offer(val title: String, val provider: String, val reward: String, val detail: String)
+private val Background = Color(0xFFF7F9F7)
+private val Dark = Color(0xFF202820)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { HamSoodApp() }
-    }
-}
-
-@Composable
-fun HamSoodApp() {
-    var tab by remember { mutableIntStateOf(0) }
-    var selected by remember { mutableStateOf<Offer?>(null) }
-
-    val offers = listOf(
-        Offer("افتتاح حساب و انجام اولین تراکنش", "خدمات مالی", "۷۰٬۰۰۰ تومان", "با ثبت‌نام از طریق لینک هم‌سود و انجام شرایط اعلام‌شده، پاداش آزمایشی دریافت می‌کنی."),
-        Offer("ثبت‌نام در یک سرویس آنلاین", "خدمات دیجیتال", "۴۵٬۰۰۰ تومان", "این یک پیشنهاد نمایشی است. شرایط واقعی هر پیشنهاد قبل از شروع نمایش داده می‌شود."),
-        Offer("خرید اول از فروشگاه", "خرید آنلاین", "۳۵٬۰۰۰ تومان", "پاداش پس از تأیید انجام شرایط، به کیف پول هم‌سود اضافه می‌شود.")
-    )
-
-    MaterialTheme(colorScheme = lightColorScheme(primary = Green, background = Pale)) {
-        Scaffold(
-            containerColor = Pale,
-            bottomBar = {
-                NavigationBar(containerColor = Color.White) {
-                    NavigationBarItem(
-                        selected = tab == 0,
-                        onClick = { tab = 0; selected = null },
-                        icon = { Icon(Icons.Default.Home, null) },
-                        label = { Text("خانه") }
-                    )
-                    NavigationBarItem(
-                        selected = tab == 1,
-                        onClick = { tab = 1; selected = null },
-                        icon = { Text("▣", fontSize = 22.sp) },
-                        label = { Text("کیف پول") }
-                    )
-                    NavigationBarItem(
-                        selected = tab == 2,
-                        onClick = { tab = 2; selected = null },
-                        icon = { Icon(Icons.Default.Menu, null) },
-                        label = { Text("سوابق") }
-                    )
-                    NavigationBarItem(
-                        selected = tab == 3,
-                        onClick = { tab = 3; selected = null },
-                        icon = { Icon(Icons.Default.Person, null) },
-                        label = { Text("حساب من") }
-                    )
-                }
-            }
-        ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding)) {
-                if (selected != null) {
-                    OfferDetail(selected!!) { selected = null }
-                } else when (tab) {
-                    0 -> HomeScreen(offers, onSelect = { selected = it })
-                    1 -> WalletScreen()
-                    2 -> HistoryScreen()
-                    else -> ProfileScreen()
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun Header(subtitle: String) {
-    Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 20.dp, vertical = 18.dp)) {
-        Text("هم‌سود", color = Green, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-        Text(subtitle, color = Color.Gray, fontSize = 13.sp)
-    }
-}
-
-@Composable
-fun HomeScreen(offers: List<Offer>, onSelect: (Offer) -> Unit) {
-    Header("از فرصت‌های کوچیک جا نمون!")
-    LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = Green), shape = RoundedCornerShape(22.dp)) {
-                Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                    Text("با هم‌سود پاداش بگیر", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(6.dp))
-                    Text("فرصت‌ها رو ببین، شرایط رو انجام بده و پاداشت رو دریافت کن.", color = Color.White.copy(alpha = .9f))
-                    Spacer(Modifier.height(14.dp))
-                    Text("پیشنهادهای فعال", color = Color.White, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-        items(offers) { offer ->
-            Card(
-                modifier = Modifier.fillMaxWidth().clickable { onSelect(offer) },
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(18.dp)
+        setContent {
+            CompositionLocalProvider(
+                LocalLayoutDirection provides LayoutDirection.Rtl
             ) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(44.dp).background(Pale, CircleShape), contentAlignment = Alignment.Center) {
-                        Text("＋", color = Green, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(offer.title, color = Ink, fontWeight = FontWeight.Bold)
-                        Text(offer.provider, color = Color.Gray, fontSize = 12.sp)
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(offer.reward, color = Green, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text("مشاهده", color = Color.Gray, fontSize = 11.sp)
-                    }
+                MaterialTheme(
+                    colorScheme = lightColorScheme(
+                        primary = Green,
+                        secondary = Gold,
+                        background = Background
+                    )
+                ) {
+                    HamsudApp()
                 }
             }
         }
-        item { Text("مبالغ و پیشنهادها در این نسخه صرفاً نمایشی هستند.", color = Color.Gray, fontSize = 11.sp) }
     }
 }
 
 @Composable
-fun OfferDetail(offer: Offer, onBack: () -> Unit) {
-    Header("جزئیات فرصت")
-    Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("‹ بازگشت", color = Green, modifier = Modifier.clickable { onBack() })
-        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp)) {
-            Column(Modifier.padding(20.dp)) {
-                Text(offer.provider, color = Green, fontSize = 13.sp)
-                Text(offer.title, color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(16.dp))
-                Text("پاداش این فرصت", color = Color.Gray)
-                Text(offer.reward, color = Green, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-                Spacer(Modifier.height(12.dp))
-                Text(offer.detail, color = Ink, lineHeight = 24.sp)
+fun HamsudApp() {
+    var selectedTab by remember { mutableStateOf(0) }
+
+    Scaffold(
+        containerColor = Background,
+        bottomBar = {
+            NavigationBar(
+                containerColor = Color.White
+            ) {
+                val tabs = listOf(
+                    "خانه" to "⌂",
+                    "فرصت‌ها" to "🎁",
+                    "کیف پول" to "💳",
+                    "سوابق" to "📋",
+                    "پروفایل" to "👤"
+                )
+
+                tabs.forEachIndexed { index, item ->
+                    NavigationBarItem(
+                        selected = selectedTab == index,
+                        onClick = { selectedTab = index },
+                        icon = {
+                            Text(item.second, fontSize = 21.sp)
+                        },
+                        label = {
+                            Text(item.first, fontSize = 10.sp)
+                        },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Green,
+                            selectedTextColor = Green,
+                            indicatorColor = LightGreen
+                        )
+                    )
+                }
             }
         }
-        Button(onClick = {}, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Green)) {
-            Text("شروع فرصت (نمایشی)")
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            when (selectedTab) {
+                0 -> HomeScreen()
+                1 -> OffersScreen()
+                2 -> WalletScreen()
+                3 -> HistoryScreen()
+                4 -> ProfileScreen()
+            }
         }
-        Text("این دکمه در نسخه آزمایشی به سرویس بیرونی متصل نیست.", color = Color.Gray, fontSize = 11.sp)
+    }
+}
+
+@Composable
+fun Header() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column {
+            Text(
+                "هم‌سود",
+                fontSize = 27.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Green
+            )
+            Text(
+                "از فرصت‌های کوچیک جا نمون!",
+                fontSize = 12.sp,
+                color = Color.Gray
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(45.dp)
+                .background(LightGreen, RoundedCornerShape(15.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("👛", fontSize = 25.sp)
+        }
+    }
+}
+
+@Composable
+fun HomeScreen() {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 20.dp)
+    ) {
+        item { Header() }
+
+        item {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = Green
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(22.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            "موجودی قابل برداشت",
+                            color = Color.White,
+                            fontSize = 14.sp
+                        )
+                        Text("💰", fontSize = 28.sp)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        "۲۵۰,۰۰۰ تومان",
+                        color = Color.White,
+                        fontSize = 27.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        "این مبلغ صرفاً نمونه نمایشی است",
+                        color = Color.White.copy(alpha = 0.8f),
+                        fontSize = 11.sp
+                    )
+                }
+            }
+        }
+
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 22.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "فرصت‌های پیشنهادی",
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Dark
+                )
+                Text(
+                    "مشاهده همه ←",
+                    color = Green,
+                    fontSize = 12.sp
+                )
+            }
+        }
+
+        item {
+            OfferCard(
+                emoji = "🛍️",
+                title = "پیشنهاد خرید و ثبت‌نام",
+                description = "با انجام مراحل ساده، پاداش بگیر",
+                reward = "۷۰,۰۰۰ تومان",
+                color = Color(0xFFFFF3DF)
+            )
+        }
+
+        item {
+            OfferCard(
+                emoji = "📱",
+                title = "عضویت در سرویس جدید",
+                description = "یک فرصت تازه برای دریافت پاداش",
+                reward = "۵۰,۰۰۰ تومان",
+                color = Color(0xFFE8F1FF)
+            )
+        }
+
+        item {
+            OfferCard(
+                emoji = "🎁",
+                title = "فرصت ویژه هم‌سود",
+                description = "پیشنهادهای جذاب را از دست نده",
+                reward = "۸۰,۰۰۰ تومان",
+                color = Color(0xFFF5EAFE)
+            )
+        }
+
+        item {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "هم‌سود؛ فرصت‌های کوچک، پاداش‌های واقعی",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                color = Green,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+}
+
+@Composable
+fun OfferCard(
+    emoji: String,
+    title: String,
+    description: String,
+    reward: String,
+    color: Color
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 7.dp)
+            .clickable { },
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White
+        ),
+        elevation = CardDefaults.cardElevation(2.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(65.dp)
+                    .background(color, RoundedCornerShape(17.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(emoji, fontSize = 32.sp)
+            }
+
+            Spacer(Modifier.width(13.dp))
+
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    title,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Dark
+                )
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    description,
+                    fontSize = 11.sp,
+                    color = Color.Gray
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "پاداش: $reward",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Green
+                )
+            }
+            Text("‹", fontSize = 25.sp, color = Green)
+        }
+    }
+}
+
+@Composable
+fun PageTitle(title: String, subtitle: String) {
+    Column(Modifier.padding(20.dp)) {
+        Text(
+            title,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            color = Green
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(subtitle, fontSize = 13.sp, color = Color.Gray)
     }
 }
 
 @Composable
 fun WalletScreen() {
-    Header("کیف پول من")
-    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Card(colors = CardDefaults.cardColors(containerColor = Green), shape = RoundedCornerShape(22.dp)) {
-            Column(Modifier.fillMaxWidth().padding(22.dp)) {
-                Text("موجودی قابل برداشت", color = Color.White.copy(alpha = .85f))
-                Text("۱۲۵٬۰۰۰ تومان", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-                Spacer(Modifier.height(14.dp))
-                Text("در انتظار تأیید: ۴۵٬۰۰۰ تومان", color = Color.White)
+    Column(Modifier.fillMaxSize()) {
+        PageTitle("کیف پول من", "مدیریت موجودی و پاداش‌ها")
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = Green
+            )
+        ) {
+            Column(Modifier.padding(24.dp)) {
+                Text("موجودی قابل برداشت", color = Color.White)
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "۲۵۰,۰۰۰ تومان",
+                    color = Color.White,
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "موجودی نمایشی نسخه آزمایشی",
+                    color = Color.White.copy(alpha = 0.8f),
+                    fontSize = 11.sp
+                )
             }
         }
-        Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
-            Column(Modifier.padding(18.dp)) {
-                Text("برداشت وجه", fontWeight = FontWeight.Bold, color = Ink)
-                Text("در نسخه نهایی، پس از تأیید پاداش و ثبت کارت بانکی به نام خودت فعال می‌شود.", color = Color.Gray)
-                Spacer(Modifier.height(10.dp))
-                OutlinedButton(onClick = {}, enabled = false) { Text("درخواست برداشت") }
-            }
-        }
-        Text("موجودی‌ها آزمایشی هستند و ارزش مالی واقعی ندارند.", color = Color.Gray, fontSize = 11.sp)
+
+        InfoCard("⏳", "پاداش‌های در انتظار", "۱۲۰,۰۰۰ تومان")
+        InfoCard("✅", "پاداش‌های تأییدشده", "۲۵۰,۰۰۰ تومان")
+        InfoCard("💸", "مجموع برداشت‌ها", "۰ تومان")
     }
 }
 
 @Composable
 fun HistoryScreen() {
-    Header("سوابق من")
-    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        HistoryRow("پاداش ثبت‌نام سرویس آنلاین", "در انتظار بررسی", "+۴۵٬۰۰۰ تومان", Gold)
-        HistoryRow("پاداش پیشنهاد فروشگاهی", "تأیید شده", "+۳۵٬۰۰۰ تومان", Green)
-        Text("این سوابق نمونه و غیرواقعی هستند.", color = Color.Gray, fontSize = 11.sp)
-    }
-}
-
-@Composable
-fun HistoryRow(title: String, status: String, amount: String, color: Color) {
-    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title, fontWeight = FontWeight.Bold, color = Ink)
-                Text(status, color = color, fontSize = 12.sp)
-            }
-            Text(amount, color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-        }
+    Column(Modifier.fillMaxSize()) {
+        PageTitle("سوابق من", "وضعیت فعالیت‌ها و پاداش‌ها")
+        InfoCard("🛍️", "فعالیت خرید و ثبت‌نام", "در انتظار بررسی")
+        InfoCard("🎁", "پاداش نمونه", "تأییدشده")
+        InfoCard("💳", "درخواست برداشت", "هنوز ثبت نشده")
     }
 }
 
 @Composable
 fun ProfileScreen() {
-    Header("حساب من")
-    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
-            Column(Modifier.padding(18.dp)) {
-                Text("کاربر مهمان", fontWeight = FontWeight.Bold, color = Ink)
-                Text("برای استفاده از امکانات واقعی، ورود با شماره موبایل اضافه خواهد شد.", color = Color.Gray)
-            }
-        }
-        listOf("اطلاعات حساب", "کارت بانکی", "راهنما و پشتیبانی", "قوانین و شرایط").forEach {
-            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                Text(it, Modifier.fillMaxWidth().padding(17.dp), color = Ink)
+    Column(Modifier.fillMaxSize()) {
+        PageTitle("پروفایل من", "اطلاعات حساب کاربری")
+        InfoCard("👤", "اطلاعات شخصی", "مدیریت حساب")
+        InfoCard("📞", "شماره موبایل", "در نسخه واقعی تکمیل می‌شود")
+        InfoCard("🛟", "پشتیبانی", "ارتباط با هم‌سود")
+        InfoCard("⚙️", "تنظیمات", "تنظیمات برنامه")
+    }
+}
+
+@Composable
+fun OffersScreen() {
+    Column(Modifier.fillMaxSize()) {
+        PageTitle("فرصت‌های هم‌سود", "پیشنهادهای موجود را بررسی کن")
+        OfferCard(
+            "🛍️",
+            "پیشنهاد خرید و ثبت‌نام",
+            "انجام مراحل ساده",
+            "۷۰,۰۰۰ تومان",
+            Color(0xFFFFF3DF)
+        )
+        OfferCard(
+            "📱",
+            "عضویت در سرویس جدید",
+            "فرصت دریافت پاداش",
+            "۵۰,۰۰۰ تومان",
+            Color(0xFFE8F1FF)
+        )
+        OfferCard(
+            "🎁",
+            "فرصت ویژه",
+            "پیشنهاد جدید",
+            "۸۰,۰۰۰ تومان",
+            Color(0xFFF5EAFE)
+        )
+    }
+}
+
+@Composable
+fun InfoCard(
+    emoji: String,
+    title: String,
+    detail: String
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 7.dp),
+        shape = RoundedCornerShape(17.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color.White
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(emoji, fontSize = 26.sp)
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Text(
+                    title,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    color = Dark
+                )
+                Spacer(Modifier.height(5.dp))
+                Text(detail, fontSize = 12.sp, color = Green)
             }
         }
     }
