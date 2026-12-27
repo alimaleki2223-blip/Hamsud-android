@@ -26,8 +26,14 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
+      - name: Check Manifest
+        run: |
+          echo "Checking AndroidManifest.xml"
+          cat -A app/src/main/AndroidManifest.xml
+          xmllint --noout app/src/main/AndroidManifest.xml
+
       - name: Build APK
-        run: gradle :app:assembleDebug
+        run: gradle :app:assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
