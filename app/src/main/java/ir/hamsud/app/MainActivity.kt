@@ -88,7 +88,7 @@ private data class Opportunity(
 )
 
 private data class ActivityRecord(val title: String, val amount: String, val status: String, val date: String)
-private data class Notice(val title: String, val body: String, val date: String, var read: Boolean = false)
+private data class Notice(val title: String, val body: String, val date: String, val read: Boolean = false)
 
 @Composable
 fun HamsudApp() {
@@ -107,6 +107,8 @@ fun HamsudApp() {
     var showDemoMessage by remember { mutableStateOf(false) }
     var demoMessage by remember { mutableStateOf("") }
     var searchText by remember { mutableStateOf("") }
+    var offerSort by remember { mutableStateOf("جدیدترین") }
+    var offerCategory by remember { mutableStateOf("همه دسته‌ها") }
     var historyFilter by remember { mutableStateOf("همه") }
     var dateFilter by remember { mutableStateOf("همه موارد") }
     var withdrawalAmount by remember { mutableStateOf("") }
@@ -239,7 +241,7 @@ fun HamsudApp() {
             onGuide = { page = "guide" },
             onContinue = { page = "steps" },
             onFinish = {
-                records.add(0, ActivityRecord(opportunity?.title ?: "فعالیت", opportunity?.reward?.toString() ?: "۰", "در انتظار بررسی", "همین حالا"))
+                records.add(0, ActivityRecord(opportunity?.title ?: "فعالیت", "${opportunity?.reward ?: 0} تومان", "در انتظار بررسی", "همین حالا"))
                 page = "main"
                 selectedTab = 3
                 demoMessage = "فعالیت در نسخه نمایشی برای بررسی ثبت شد؛ پاداش هنوز تأیید نشده است."
@@ -276,6 +278,7 @@ fun HamsudApp() {
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (selectedTab) {
                 0 -> HomeScreen(
+                    balance = walletBalance,
                     onNotifications = { showNotifications = true },
                     onWallet = { selectedTab = 2 },
                     onAllOffers = { selectedTab = 1 },
@@ -286,6 +289,10 @@ fun HamsudApp() {
                     opportunities = opportunities,
                     searchText = searchText,
                     onSearch = { searchText = it },
+                    sort = offerSort,
+                    onSort = { offerSort = it },
+                    category = offerCategory,
+                    onCategory = { offerCategory = it },
                     onOpen = { selectedOpportunity = it; page = "detail" }
                 )
                 2 -> WalletScreen(
@@ -333,12 +340,13 @@ private fun LoginScreen(phone: String, onPhone: (String) -> Unit, otpStage: Bool
             }
         }
         Spacer(Modifier.height(16.dp))
-        Text("نسخه نمایشی؛ ارسال پیامک واقعی و احراز هویت هنوز متصل نیست.", color = Muted, fontSize = 10.sp)
+        Text("نسخه نمایشی؛ ارسال پیامک و تطبیق هویت هنوز به سرویس مجاز متصل نشده است.", color = Muted, fontSize = 10.sp)
+        Text("اطلاعات هویتی سرویس‌های همکار را فقط مستقیماً در وب‌سایت یا برنامه همان سرویس وارد کنید.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
 @Composable
-private fun HomeScreen(onNotifications: () -> Unit, onWallet: () -> Unit, onAllOffers: () -> Unit, onOpen: (Opportunity) -> Unit, opportunities: List<Opportunity>) {
+private fun HomeScreen(balance: Int, onNotifications: () -> Unit, onWallet: () -> Unit, onAllOffers: () -> Unit, onOpen: (Opportunity) -> Unit, opportunities: List<Opportunity>) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 22.dp)) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 17.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -350,7 +358,7 @@ private fun HomeScreen(onNotifications: () -> Unit, onWallet: () -> Unit, onAllO
             Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Green)) {
                 Column(Modifier.padding(20.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("موجودی قابل برداشت", color = Color.White); Text("💰", fontSize = 25.sp) }
-                    Text("۲۵۰,۰۰۰ تومان", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                    Text("${balance} تومان", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(12.dp))
                     Text("موجودی نمونه در نسخه آزمایشی", color = Color.White.copy(alpha = .8f), fontSize = 10.sp)
                     TextButton(onClick = onWallet) { Text("رفتن به کیف پول ←", color = Color.White) }
@@ -395,14 +403,51 @@ private fun OpportunityCard(item: Opportunity, label: String, onOpen: (Opportuni
 }
 
 @Composable
-private fun OffersScreen(opportunities: List<Opportunity>, searchText: String, onSearch: (String) -> Unit, onOpen: (Opportunity) -> Unit) {
-    val filtered = opportunities.filter { it.title.contains(searchText, true) || it.category.contains(searchText, true) }
+private fun OffersScreen(
+    opportunities: List<Opportunity>,
+    searchText: String,
+    onSearch: (String) -> Unit,
+    sort: String,
+    onSort: (String) -> Unit,
+    category: String,
+    onCategory: (String) -> Unit,
+    onOpen: (Opportunity) -> Unit
+) {
+    val categories = listOf("همه دسته‌ها", "ثبت‌نام در سرویس‌ها", "مأموریت و فعالیت", "معرفی و جذب مشتری", "نصب و استفاده از اپلیکیشن‌ها")
+    val filtered = opportunities
+        .filter { it.title.contains(searchText, true) || it.category.contains(searchText, true) }
+        .filter { category == "همه دسته‌ها" || it.category == category }
+    val sorted = when (sort) {
+        "بیشترین پاداش" -> filtered.sortedByDescending { it.reward }
+        "کمترین پاداش" -> filtered.sortedBy { it.reward }
+        "کوتاه‌ترین زمان" -> filtered.sortedBy { it.time.filter(Char::isDigit).toIntOrNull() ?: Int.MAX_VALUE }
+        else -> filtered.sortedByDescending { it.id }
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
-        item { PageTitle("فرصت‌های هم‌سود", "فرصت مناسب خودت را پیدا کن") }
+        item { PageTitle("فرصت‌های هم‌سود", "فرصت مناسب خود را پیدا کنید") }
         item { OutlinedTextField(searchText, onSearch, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), label = { Text("جست‌وجوی فرصت") }, singleLine = true) }
-        item { Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("جدیدترین", "بیشترین پاداش", "کمترین پاداش", "کوتاه‌ترین زمان").forEach { AssistChip(onClick = {}, label = { Text(it, fontSize = 9.sp) }) } } }
-        items(filtered) { OpportunityCard(it, it.kind, onOpen) }
-        if (filtered.isEmpty()) item { Text("فرصتی با این عنوان پیدا نشد.", modifier = Modifier.padding(24.dp), color = Muted) }
+        item {
+            Text("دسته‌بندی", modifier = Modifier.padding(start = 18.dp, top = 12.dp), color = Dark, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Column(Modifier.padding(horizontal = 12.dp)) {
+                categories.chunked(2).forEach { group ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        group.forEach { item ->
+                            FilterChip(selected = category == item, onClick = { onCategory(item) }, label = { Text(item, fontSize = 9.sp) })
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Text("مرتب‌سازی", modifier = Modifier.padding(start = 18.dp, top = 8.dp), color = Dark, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                listOf("جدیدترین", "بیشترین پاداش", "کمترین پاداش", "کوتاه‌ترین زمان").forEach {
+                    FilterChip(selected = sort == it, onClick = { onSort(it) }, label = { Text(it, fontSize = 9.sp) })
+                }
+            }
+        }
+        items(sorted) { OpportunityCard(it, it.kind, onOpen) }
+        if (sorted.isEmpty()) item { Text("فرصتی با این مشخصات پیدا نشد.", modifier = Modifier.padding(24.dp), color = Muted) }
     }
 }
 
@@ -466,7 +511,17 @@ private fun WalletScreen(balance: Int, pending: Int, reserved: Int, withdrawn: I
 
 @Composable
 private fun HistoryScreen(records: List<ActivityRecord>, search: String, onSearch: (String) -> Unit, filter: String, onFilter: (String) -> Unit, dateFilter: String, onDateFilter: (String) -> Unit) {
-    val filtered = records.filter { (it.title.contains(search, true) || it.amount.contains(search)) && (filter == "همه" || it.status == filter) }
+    val filtered = records.filter {
+        val matchesSearch = it.title.contains(search, true) || it.amount.contains(search)
+        val matchesStatus = filter == "همه" || it.status == filter
+        val matchesDate = when (dateFilter) {
+            "امروز" -> it.date == "امروز" || it.date == "همین حالا"
+            "۷ روز اخیر" -> it.date in listOf("امروز", "همین حالا", "دیروز", "این هفته")
+            "۳۰ روز اخیر", "۳ ماه اخیر", "همه موارد" -> true
+            else -> true
+        }
+        matchesSearch && matchesStatus && matchesDate
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 20.dp)) {
         item { PageTitle("سوابق من", "فعالیت‌ها و تراکنش‌های شما") }
         item { OutlinedTextField(search, onSearch, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), label = { Text("جست‌وجو در سوابق") }, singleLine = true) }
@@ -507,7 +562,7 @@ private fun ProfileScreen(phone: String, pushEnabled: Boolean, onPush: (Boolean)
 }
 
 @Composable
-private fun NotificationsScreen(notices: MutableList<Notice>, onBack: () -> Unit) {
+private fun NotificationsScreen(notices: androidx.compose.runtime.snapshots.SnapshotStateList<Notice>, onBack: () -> Unit) {
     var unreadOnly by remember { mutableStateOf(false) }
     val visible = notices.filter { !unreadOnly || !it.read }
     Column(Modifier.fillMaxSize().background(Background)) {
@@ -518,15 +573,17 @@ private fun NotificationsScreen(notices: MutableList<Notice>, onBack: () -> Unit
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row(verticalAlignment = Alignment.CenterVertically) { FilterChip(selected = !unreadOnly, onClick = { unreadOnly = false }, label = { Text("همه اعلان‌ها") }); Spacer(Modifier.width(6.dp)); FilterChip(selected = unreadOnly, onClick = { unreadOnly = true }, label = { Text("خوانده‌نشده‌ها") }) }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("همه خوانده‌شده", color = Green, fontSize = 10.sp, modifier = Modifier.clickable { notices.forEach { it.read = true } })
-                Spacer(Modifier.width(10.dp))
-                Text("حذف همه", color = Color(0xFFB34343), fontSize = 10.sp, modifier = Modifier.clickable { notices.clear() })
+                Text("علامت‌گذاری همه به‌عنوان خوانده‌شده", color = Green, fontSize = 10.sp, modifier = Modifier.clickable {
+                    for (index in notices.indices) notices[index] = notices[index].copy(read = true)
+                })
             }
         }
         LazyColumn {
             items(visible) { n ->
-                InfoCard(if (n.read) "○" else "●", n.title, "${n.body}\n${n.date}", Modifier.clickable { n.read = true })
-                Text("حذف", color = Color(0xFFB34343), fontSize = 10.sp, modifier = Modifier.fillMaxWidth().wrapContentWidth(Alignment.End).padding(end = 26.dp).clickable { notices.remove(n) })
+                val index = notices.indexOf(n)
+                InfoCard(if (n.read) "○" else "●", n.title, "${n.body}\n${n.date}", Modifier.clickable {
+                    if (index >= 0) notices[index] = notices[index].copy(read = true)
+                })
             }
         }
         Text("اعلان‌های پوش با تنظیمات گوشی و تنظیمات داخل برنامه کنترل می‌شوند.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(16.dp))
